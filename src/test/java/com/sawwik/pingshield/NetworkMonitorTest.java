@@ -67,6 +67,32 @@ class NetworkMonitorTest {
     }
 
     @Test
+    void emptyCycleBreaksSpikeConfirmation() {
+        PingShieldConfig cfg = config();
+        cfg.networkSpikeConfirmCycles = 2;
+        NetworkMonitor monitor = new NetworkMonitor();
+        cycle(monitor, cfg, 0L, uniform(40, 60));
+        cycle(monitor, cfg, 1000L, uniform(40, 300));
+        cycle(monitor, cfg, 2000L, 0, -1);
+        assertEquals(NetworkMonitor.Transition.NONE, cycle(monitor, cfg, 3000L, uniform(40, 300)));
+        assertEquals(NetworkMonitor.Transition.STARTED, cycle(monitor, cfg, 4000L, uniform(40, 300)));
+    }
+
+    @Test
+    void emptyRecoveryKeepsThePreSpikeBaseline() {
+        PingShieldConfig cfg = config();
+        cfg.networkSpikeConfirmCycles = 1;
+        cfg.networkSpikeRecoveryCycles = 1;
+        NetworkMonitor monitor = new NetworkMonitor();
+        cycle(monitor, cfg, 0L, uniform(40, 60));
+        double baseline = monitor.baselineMs();
+        assertEquals(NetworkMonitor.Transition.STARTED, cycle(monitor, cfg, 1000L, uniform(40, 300)));
+        assertEquals(NetworkMonitor.Transition.ENDED, cycle(monitor, cfg, 2000L));
+        assertEquals(baseline, monitor.baselineMs());
+        assertEquals(NetworkMonitor.Transition.STARTED, cycle(monitor, cfg, 3000L, uniform(40, 300)));
+    }
+
+    @Test
     @DisplayName("Скачок у всех: 60 → 220 ms распознан, надбавка к порогу ≈ величина скачка")
     void detectsServerWideJump() {
         PingShieldConfig cfg = config();
