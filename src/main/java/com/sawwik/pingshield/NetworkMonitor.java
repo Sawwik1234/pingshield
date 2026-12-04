@@ -131,6 +131,7 @@ final class NetworkMonitor {
             // Никого с валидным пингом: статистика недостоверна, состояние не меняем,
             // но если скачок был — считаем это спокойным циклом (сервер опустел).
             counted = 0;
+            spikeCycles = 0;
             if (spiking) {
                 calmCycles++;
                 if (calmCycles >= Math.max(1, cfg.networkSpikeRecoveryCycles)) {
@@ -211,7 +212,9 @@ final class NetworkMonitor {
         lastSpikeAt = now;
         // Принимаем новый уровень как норму: если пинг остался выше из-за смены маршрута,
         // это уже не «скачок», и защита должна оценивать игроков относительно новой нормы.
-        baseline = median;
+        if (validSamples > 0) {
+            baseline = median;
+        }
         delta = 0.0D;
     }
 
